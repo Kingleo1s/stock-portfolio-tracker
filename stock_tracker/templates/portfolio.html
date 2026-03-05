@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Portfolio Dashboard</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+
+<body class="bg-dark text-white">
+
+<div class="container mt-5">
+
+
+<!-- Header -->
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+<h1>📈 Portfolio Dashboard</h1>
+
+<div>
+
+<a href="/market" class="btn btn-info">
+Market
+</a>
+
+<a href="/transactions" class="btn btn-warning">
+Transactions
+</a>
+
+</div>
+
+</div>
+
+
+<!-- Summary Cards -->
+
+<div class="row mb-4 g-3">
+
+<div class="col-md-3">
+
+<div class="card bg-success text-white shadow">
+<div class="card-body">
+
+<h6>Total Portfolio Value</h6>
+<h3>${{ total_value }}</h3>
+
+</div>
+</div>
+
+</div>
+
+
+<div class="col-md-3">
+
+<div class="card bg-primary text-white shadow">
+<div class="card-body">
+
+<h6>Wallet Balance</h6>
+<h3>{{ wallet.balance | round(2) }} {{ wallet.currency }}</h3>
+
+</div>
+</div>
+
+</div>
+
+
+<div class="col-md-3">
+
+<div class="card bg-secondary text-white shadow">
+<div class="card-body">
+
+<h6>Total Invested</h6>
+<h3>${{ total_invested }}</h3>
+
+</div>
+</div>
+
+</div>
+
+
+<div class="col-md-3">
+
+<div class="card bg-dark text-white shadow">
+<div class="card-body">
+
+<h6>Total Profit / Loss</h6>
+
+<h3 class="{% if total_profit > 0 %}text-success{% else %}text-danger{% endif %}">
+${{ total_profit }}
+</h3>
+
+</div>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Best Stock -->
+
+<div class="row mb-4">
+
+<div class="col-md-4">
+
+<div class="card bg-dark text-white shadow">
+<div class="card-body">
+
+<h6>Best Performing Stock</h6>
+
+<h4>
+
+{% if best_stock %}
+{{ best_stock.symbol }}
+{% else %}
+N/A
+{% endif %}
+
+</h4>
+
+</div>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Wallet Actions -->
+
+<div class="card mb-4 shadow">
+
+<div class="card-body">
+
+<h5>Wallet Actions</h5>
+
+<div class="row g-3">
+
+<div class="col-md-6">
+
+<form action="/deposit" method="POST">
+
+<div class="input-group">
+
+<input
+type="number"
+step="0.01"
+name="amount"
+class="form-control"
+placeholder="Deposit Amount"
+required
+>
+
+<select name="currency" class="form-select">
+
+<option value="NGN">₦ NGN</option>
+<option value="USD">$ USD</option>
+<option value="GBP">£ GBP</option>
+<option value="EUR">€ EUR</option>
+
+</select>
+
+<button class="btn btn-success">
+Deposit
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+
+<div class="col-md-6">
+
+<form action="/withdraw" method="POST">
+
+<div class="input-group">
+
+<input
+type="number"
+step="0.01"
+name="amount"
+class="form-control"
+placeholder="Withdraw Amount"
+required
+>
+
+<button class="btn btn-danger">
+Withdraw
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Currency Conversion -->
+
+<div class="mb-4">
+
+<p>
+Wallet Value in USD:
+<strong>${{ converted_usd }}</strong>
+</p>
+
+</div>
+
+
+<!-- Buy Stock -->
+
+<div class="card mb-4 shadow">
+
+<div class="card-body">
+
+<h5>Buy Stock</h5>
+
+<form action="/add" method="POST">
+
+<div class="row g-2">
+
+<div class="col-md-3">
+
+<input
+type="text"
+class="form-control"
+name="symbol"
+placeholder="Symbol (AAPL)"
+required
+>
+
+</div>
+
+<div class="col-md-3">
+
+<input
+type="number"
+class="form-control"
+name="shares"
+placeholder="Shares"
+required
+>
+
+</div>
+
+<div class="col-md-3">
+
+<input
+type="number"
+step="0.01"
+class="form-control"
+name="price"
+placeholder="Buy Price"
+required
+>
+
+</div>
+
+<div class="col-md-3">
+
+<button class="btn btn-primary w-100">
+Buy Stock
+</button>
+
+</div>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+
+<!-- Portfolio Table -->
+
+<div class="card mb-4 shadow">
+
+<div class="card-body">
+
+<h5>Your Portfolio</h5>
+
+<div class="table-responsive">
+
+<table class="table table-dark table-striped align-middle">
+
+<thead>
+
+<tr>
+<th>Stock</th>
+<th>Shares</th>
+<th>Buy Price</th>
+<th>Current Price</th>
+<th>Profit / Loss</th>
+<th>Actions</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for stock in portfolio %}
+
+<tr>
+
+<td><strong>{{ stock.symbol }}</strong></td>
+
+<td>{{ stock.shares }}</td>
+
+<td>${{ stock.buy_price }}</td>
+
+<td>${{ stock.current_price }}</td>
+
+<td class="{% if stock.profit > 0 %}text-success{% else %}text-danger{% endif %}">
+${{ stock.profit | round(2) }}
+</td>
+
+<td>
+
+<form action="/sell/{{ stock.id }}" method="POST" class="d-inline">
+
+<input
+type="number"
+name="shares"
+class="form-control form-control-sm d-inline"
+placeholder="Qty"
+style="width:80px"
+required
+>
+
+<button class="btn btn-warning btn-sm">
+Sell
+</button>
+
+</form>
+
+<a href="/delete/{{ stock.id }}" class="btn btn-danger btn-sm">
+Delete
+</a>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Portfolio Allocation Chart -->
+
+<div class="card shadow mb-4">
+
+<div class="card-body">
+
+<h5>Portfolio Allocation</h5>
+
+<canvas id="portfolioChart"></canvas>
+
+</div>
+
+</div>
+
+
+<!-- Profit Chart -->
+
+<div class="card shadow mb-5">
+
+<div class="card-body">
+
+<h5>Portfolio Performance</h5>
+
+<canvas id="profitChart"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+const stocks = [
+{% for stock in portfolio %}
+"{{ stock.symbol }}",
+{% endfor %}
+];
+
+const values = [
+{% for stock in portfolio %}
+{{ stock.current_price * stock.shares }},
+{% endfor %}
+];
+
+const profits = [
+{% for stock in portfolio %}
+{{ stock.profit }},
+{% endfor %}
+];
+
+if (stocks.length > 0) {
+
+const allocationCtx = document.getElementById("portfolioChart");
+
+new Chart(allocationCtx, {
+type: "pie",
+data: {
+labels: stocks,
+datasets: [{
+label: "Portfolio Allocation",
+data: values
+}]
+}
+});
+
+
+const profitCtx = document.getElementById("profitChart");
+
+new Chart(profitCtx, {
+type: "bar",
+data: {
+labels: stocks,
+datasets: [{
+label: "Profit / Loss",
+data: profits
+}]
+}
+});
+
+}
+
+</script>
+
+</body>
+</html>
